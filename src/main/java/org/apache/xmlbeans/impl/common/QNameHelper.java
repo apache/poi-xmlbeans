@@ -89,7 +89,7 @@ public class QNameHelper
     // 1. First all non-ascii-alphanumeric characters are escaped using
     //    their UTF8 byte sequence, in the form _xx_xx_xx, for example,
     //    "Hello_20There" for "Hello There".  (Obviously, a single unicode
-    //    character may expand into as many as three escape patterns.)
+    //    character may expand into as many as four escape patterns.)
     //    If the resulting string is 64 characters or fewer, that's the result.
     //
     // 2. If the resulting string is longer than 64 characters, then it is
@@ -107,16 +107,17 @@ public class QNameHelper
     public static String hexsafe(String s)
     {
         StringBuilder result = new StringBuilder();
-        for (int i = 0; i < s.length(); i++)
+        for (int i = 0; i < s.length(); )
         {
-            char ch = s.charAt(i);
-            if (isSafe(ch))
+            int cp = s.codePointAt(i);
+            int cch = Character.charCount(cp);
+            if (isSafe(cp))
             {
-                result.append(ch);
+                result.append(s.charAt(i));
             }
             else
             {
-                byte[] utf8 = s.substring(i, i + 1).getBytes(StandardCharsets.UTF_8);
+                byte[] utf8 = s.substring(i, i + cch).getBytes(StandardCharsets.UTF_8);
                 for (int j = 0; j < utf8.length; j++)
                 {
                     result.append('_');
@@ -124,6 +125,7 @@ public class QNameHelper
                     result.append(hexdigits[utf8[j] & 0xF]);
                 }
             }
+            i += cch;
         }
 
         // short enough? Done!
