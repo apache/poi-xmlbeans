@@ -126,6 +126,9 @@ public class SchemaCopy {
      * If doCopy is false, the file copies are not actually done; the map
      * returned just describes the copies that would have been done.
      *
+     * A reference that resolves outside the directory holding the target is
+     * left out of the map.
+     *
      * @param source an arbitrary URI describing a source Schema or WSDL
      * @param target a file URI describing a target filename
      * @return a map of all the source/target URIs needed to copy
@@ -135,13 +138,15 @@ public class SchemaCopy {
         Map<URI,URI> result = new LinkedHashMap<>();
         result.put(source, target);
 
+        URI targetRoot = CodeGenUtil.resolve(target, CURRENT_DIRECTORY);
+
         LinkedList<URI> process = new LinkedList<>();
         process.add(source);
 
         while (!process.isEmpty()) {
             URI nextSource = process.removeFirst();
             URI nextTarget = result.get(nextSource);
-            Map<URI,URI> nextResults = findRelativeInOne(nextSource, nextTarget);
+            Map<URI,URI> nextResults = findRelativeInOne(nextSource, nextTarget, targetRoot);
             for (URI newSource : nextResults.keySet()) {
                 if (result.containsKey(newSource)) {
                     continue;
@@ -154,12 +159,14 @@ public class SchemaCopy {
         return result;
     }
 
+    private static final URI CURRENT_DIRECTORY = URI.create(".");
+
     private static final XmlOptions loadOptions = new XmlOptions().
         setLoadSubstituteNamespaces(Collections.singletonMap(
             "http://schemas.xmlsoap.org/wsdl/", "http://www.apache.org/internal/xmlbeans/wsdlsubst"
         ));
 
-    private static Map<URI,URI> findRelativeInOne(URI source, URI target) {
+    private static Map<URI,URI> findRelativeInOne(URI source, URI target, URI targetRoot) {
         try {
             URL sourceURL = source.toURL();
             XmlObject xobj = XmlObject.Factory.parse(sourceURL, loadOptions);
@@ -167,9 +174,9 @@ public class SchemaCopy {
             Map<URI,URI> result = new LinkedHashMap<>();
 
             if (xobj instanceof SchemaDocument schemaDoc) {
-                putMappingsFromSchema(result, source, target, schemaDoc.getSchema());
+                putMappingsFromSchema(result, source, target, targetRoot, schemaDoc.getSchema());
             } else if (xobj instanceof DefinitionsDocument wsdlDoc) {
-                putMappingsFromWsdl(result, source, target, wsdlDoc.getDefinitions());
+                putMappingsFromWsdl(result, source, target, targetRoot, wsdlDoc.getDefinitions());
             }
             return result;
         } catch (Exception e) {
@@ -178,7 +185,7 @@ public class SchemaCopy {
         return Collections.emptyMap();
     }
 
-    private static void putNewMapping(Map<URI,URI> result, URI origSource, URI origTarget, String literalURI) {
+    private static void putNewMapping(Map<URI,URI> result, URI origSource, URI origTarget, URI targetRoot, String literalURI) {
         try {
             if (literalURI == null) {
                 return;
@@ -189,32 +196,43 @@ public class SchemaCopy {
             }
             URI newSource = CodeGenUtil.resolve(origSource, newRelative);
             URI newTarget = CodeGenUtil.resolve(origTarget, newRelative);
+            // the location is read out of the document being copied, so a value
+            // like "../../../x.xsd" otherwise lets it pick the file it lands on
+            if (!isUnder(newTarget, targetRoot)) {
+                return;
+            }
             result.put(newSource, newTarget);
         } catch (URISyntaxException e) {
             // uri syntax problem? do nothing silently.
         }
     }
 
-    private static void putMappingsFromSchema(Map<URI,URI> result, URI source, URI target, SchemaDocument.Schema schema) {
+    private static boolean isUnder(URI target, URI targetRoot) {
+        String root = targetRoot.toString();
+        String path = target.toString();
+        return path.length() > root.length() && path.startsWith(root);
+    }
+
+    private static void putMappingsFromSchema(Map<URI,URI> result, URI source, URI target, URI targetRoot, SchemaDocument.Schema schema) {
         for (ImportDocument.Import anImport : schema.getImportArray()) {
-            putNewMapping(result, source, target, anImport.getSchemaLocation());
+            putNewMapping(result, source, target, targetRoot, anImport.getSchemaLocation());
         }
 
         for (IncludeDocument.Include include : schema.getIncludeArray()) {
-            putNewMapping(result, source, target, include.getSchemaLocation());
+            putNewMapping(result, source, target, targetRoot, include.getSchemaLocation());
         }
     }
 
-    private static void putMappingsFromWsdl(Map<URI,URI> result, URI source, URI target, DefinitionsDocument.Definitions wdoc) {
+    private static void putMappingsFromWsdl(Map<URI,URI> result, URI source, URI target, URI targetRoot, DefinitionsDocument.Definitions wdoc) {
         for (XmlObject type : wdoc.getTypesArray()) {
             SchemaDocument.Schema[] schemas = (SchemaDocument.Schema[]) type.selectPath("declare namespace xs='http://www.w3.org/2001/XMLSchema' xs:schema");
             for (SchemaDocument.Schema schema : schemas) {
-                putMappingsFromSchema(result, source, target, schema);
+                putMappingsFromSchema(result, source, target, targetRoot, schema);
             }
         }
 
         for (TImport anImport : wdoc.getImportArray()) {
-            putNewMapping(result, source, target, anImport.getLocation());
+            putNewMapping(result, source, target, targetRoot, anImport.getLocation());
         }
     }
 }
