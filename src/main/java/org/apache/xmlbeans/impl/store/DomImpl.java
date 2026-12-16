@@ -432,6 +432,18 @@ public final class DomImpl {
             if (prefix.equals("xml") && !uri.equals(Locale._xml1998Uri)) {
                 throw new NamespaceErr("Invalid prefix - begins with 'xml'");
             }
+
+            if (isAttr && prefix.equals("xmlns") && !uri.equals(Locale._xmlnsUri)) {
+                throw
+                    new NamespaceErr(
+                        "Invalid prefix - xmlns attribute does not have namespace: " + Locale._xmlnsUri);
+            }
+
+            if (isAttr && !prefix.equals("xmlns") && uri.equals(Locale._xmlnsUri)) {
+                throw
+                    new NamespaceErr(
+                        "Invalid namespace - only the xmlns prefix can have namespace: " + Locale._xmlnsUri);
+            }
         }
 
         if (local.isEmpty()) {
