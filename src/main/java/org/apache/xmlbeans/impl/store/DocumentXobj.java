@@ -88,8 +88,13 @@ class DocumentXobj extends NodeXobj implements Document {
         if (o == null) {
             return null;
         }
-        if (!isInSameTree(o)) {
+        // The map is filled as the document is loaded and is not refreshed by every edit,
+        // so an entry can name an element that has since left the tree or whose id
+        // attribute now holds a different value. Drop the entry rather than hand back an
+        // element that does not carry elementId.
+        if (!isInSameTree(o) || !hasIdValue(o, elementId)) {
             _idToElement.remove(elementId);
+            return null;
         }
         return (Element) o;
     }
@@ -165,6 +170,15 @@ class DocumentXobj extends NodeXobj implements Document {
 
     public void setXmlVersion(String xmlVersion) {
         throw new RuntimeException("DOM Level 3 Not implemented");
+    }
+
+    private static boolean hasIdValue(Xobj e, String elementId) {
+        for (Xobj a = e.firstAttr(); a != null; a = a.nextAttr()) {
+            if (a instanceof AttrXobj attr && attr.isId() && elementId.equals(a.getValueAsString())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     protected void addIdElement(String idVal, DomImpl.Dom e) {

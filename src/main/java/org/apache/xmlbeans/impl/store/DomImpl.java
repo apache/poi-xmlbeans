@@ -2024,6 +2024,11 @@ public final class DomImpl {
             case ATTR: {
                 // Try to set an exisiting text node to contain the new value
 
+                // Read the id this attribute currently holds before it is overwritten,
+                // otherwise the entry removed below is the one being added.
+                boolean isId = ((AttrXobj) n).isId();
+                String oldValue = isId ? node_getNodeValue(n) : null;
+
                 NodeList children = ((Node) n).getChildNodes();
 
                 while (children.getLength() > 1) {
@@ -2038,11 +2043,10 @@ public final class DomImpl {
                     assert children.getLength() == 1;
                     children.item(0).setNodeValue(nodeValue);
                 }
-                if (((AttrXobj) n).isId()) {
+                if (isId) {
                     Document d = DomImpl.node_getOwnerDocument(n);
-                    String val = node_getNodeValue(n);
                     if (d instanceof DocumentXobj dox) {
-                        dox.removeIdElement(val);
+                        dox.removeIdElement(oldValue);
                         dox.addIdElement(nodeValue, (Dom) attr_getOwnerElement(n));
                     }
                 }
