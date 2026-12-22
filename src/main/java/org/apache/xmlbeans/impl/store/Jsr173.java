@@ -658,7 +658,7 @@ public class Jsr173 {
                 _srcFetched = true;
             }
 
-            if (sourceStart > _cchSrc) {
+            if (sourceStart < 0 || sourceStart > _cchSrc) {
                 throw new IndexOutOfBoundsException();
             }
 
@@ -666,7 +666,7 @@ public class Jsr173 {
                 length = _cchSrc - sourceStart;
             }
 
-            CharUtil.getChars(target, targetStart, _src, _offSrc, length);
+            CharUtil.getChars(target, targetStart, _src, _offSrc + sourceStart, length);
 
             return length;
         }
@@ -1011,7 +1011,7 @@ public class Jsr173 {
                 throw new IndexOutOfBoundsException();
             }
 
-            if (sourceStart > _cch) {
+            if (sourceStart < 0 || sourceStart > _cch) {
                 throw new IndexOutOfBoundsException();
             }
 
