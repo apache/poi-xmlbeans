@@ -721,8 +721,12 @@ public final class Validator
             }
         }
 
-        if (!emptyContent && !state._canHaveMixedContent &&
-            !event.textIsWhitespace() && !state._hasSimpleContent) {
+        if (!emptyContent && !state._canHaveMixedContent && !state._hasSimpleContent &&
+            // cvc-complex-type.2.3 exempts white space from an element-only content
+            // type; cvc-complex-type.2.1 permits no character children at all in an
+            // empty content type
+            (!event.textIsWhitespace() ||
+             state._type.getContentType() == SchemaType.EMPTY_CONTENT)) {
             if (field instanceof SchemaLocalElement e) {
                 assert state._type.getContentType() == SchemaType.EMPTY_CONTENT ||
                        state._type.getContentType() == SchemaType.ELEMENT_CONTENT;

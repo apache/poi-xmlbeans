@@ -165,14 +165,12 @@ public class KeyKeyref {
             "<con:order>" +
             "   <con:customerName>Bozo</con:customerName>" +
             "   <con:item con:deptId=\"7345\"" +
-            "   con:SKU='FooBarChart'>" +
-            "  </con:item>" +
+            "   con:SKU='FooBarChart'/>" +
             "</con:order>" +
             "<con:order>" +
             "   <con:customerName>Bozo</con:customerName>" +
             "   <con:item con:deptId=\"7345\"" +
-            "        con:SKU=\"FooBarChart\">" +
-            "  </con:item>" +
+            "        con:SKU=\"FooBarChart\"/>" +
             "</con:order>" +
             "</con:CompanyDB>";
 
@@ -201,14 +199,12 @@ public class KeyKeyref {
             "<con:order>" +
             "   <con:customerName>Bozo</con:customerName>" +
             "   <con:item con:deptId=\"7345\"" +
-            "   con:SKU=\"ID1\">" +
-            "  </con:item>" +
+            "   con:SKU=\"ID1\"/>" +
             "</con:order>" +
             "<con:order>" +
             "   <con:customerName>Bozo</con:customerName>" +
             "   <con:item con:deptId=\"7345\"" +
-            "   con:SKU=\"ID1\">" +
-            "  </con:item>" +
+            "   con:SKU=\"ID1\"/>" +
             "</con:order>" +
             "</con:CompanyDB>";
 

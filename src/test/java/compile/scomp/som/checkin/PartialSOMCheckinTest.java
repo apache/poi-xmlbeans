@@ -87,7 +87,9 @@ public class PartialSOMCheckinTest extends SomTestBase {
         // instance validation - should fail
         List<XmlError> errList = new ArrayList<>();
         assertFalse(validateInstance(getTestCaseFile("instance_elemattr_valid.xml"), baseSTS, errList), "Validation against instance Success - should fail ");
-        assertEquals(3, errList.size());
+        // TestRoot ends up with an empty content type because both element refs were
+        // dropped, so each run of indentation inside it is reported as well
+        assertEquals(6, errList.size(), errList.toString());
         assertTrue(errList.get(0).toString().contains("instance_elemattr_valid.xml:20:36: error: cvc-complex-type.3.2.1: Attribute not allowed (no wildcards allowed): testAttributeComplex in element TestRoot"));
 
         // additional validation
