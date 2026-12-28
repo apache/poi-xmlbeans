@@ -119,7 +119,15 @@ public abstract class JavaFloatHolder extends XmlObjectBase {
 
     // comparators
     protected int compare_to(XmlObject f) {
-        return compare(_value, ((XmlObjectBase) f).getFloatValue());
+        float that = ((XmlObjectBase) f).getFloatValue();
+
+        // NaN equals itself and is incomparable with every other value (XSD 1.0 2E 3.2.4),
+        // which compareValue reports as 2
+        if (Float.isNaN(_value) != Float.isNaN(that)) {
+            return 2;
+        }
+
+        return compare(_value, that);
     }
 
     static int compare(float thisValue, float thatValue) {

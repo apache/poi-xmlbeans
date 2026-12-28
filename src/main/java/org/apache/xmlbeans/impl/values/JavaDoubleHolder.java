@@ -119,7 +119,15 @@ public abstract class JavaDoubleHolder extends XmlObjectBase {
 
     // comparators
     protected int compare_to(XmlObject d) {
-        return compare(_value, ((XmlObjectBase) d).getDoubleValue());
+        double that = ((XmlObjectBase) d).getDoubleValue();
+
+        // NaN equals itself and is incomparable with every other value (XSD 1.0 2E 3.2.5),
+        // which compareValue reports as 2
+        if (Double.isNaN(_value) != Double.isNaN(that)) {
+            return 2;
+        }
+
+        return compare(_value, that);
     }
 
     static int compare(double thisValue, double thatValue) {
