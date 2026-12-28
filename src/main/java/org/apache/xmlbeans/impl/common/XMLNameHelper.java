@@ -75,16 +75,17 @@ public class XMLNameHelper
     public static String hexsafe(String s)
     {
         StringBuilder result = new StringBuilder();
-        for (int i = 0; i < s.length(); i++)
+        for (int i = 0; i < s.length(); )
         {
-            char ch = s.charAt(i);
-            if (isSafe(ch))
+            int cp = s.codePointAt(i);
+            int cch = Character.charCount(cp);
+            if (isSafe(cp))
             {
-                result.append(ch);
+                result.append(s.charAt(i));
             }
             else
             {
-                byte[] utf8 = s.substring(i, i + 1).getBytes(StandardCharsets.UTF_8);
+                byte[] utf8 = s.substring(i, i + cch).getBytes(StandardCharsets.UTF_8);
                 for (int j = 0; j < utf8.length; j++)
                 {
                     result.append('_');
@@ -92,6 +93,7 @@ public class XMLNameHelper
                     result.append(hexdigits[utf8[j] & 0xF]);
                 }
             }
+            i += cch;
         }
         return result.toString();
     }
