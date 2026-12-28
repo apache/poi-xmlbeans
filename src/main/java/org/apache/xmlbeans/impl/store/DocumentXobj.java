@@ -81,6 +81,14 @@ class DocumentXobj extends NodeXobj implements Document {
     }
 
     public Element getElementById(String elementId) {
+        return DomImpl._document_getElementById(this, elementId);
+    }
+
+    /**
+     * Looks the id up in the id map. Reading an attribute value uses the locale's scratch
+     * state, so this must be called with the locale lock held: use {@link #getElementById}.
+     */
+    Element findElementById(String elementId) {
         if (_idToElement == null) {
             return null;
         }
@@ -188,8 +196,12 @@ class DocumentXobj extends NodeXobj implements Document {
         _idToElement.put(idVal, e);
     }
 
-    void removeIdElement(String idVal) {
-        if (_idToElement != null) {
+    /**
+     * Removes the entry for idVal, but only if it names e: another element may have been
+     * given the same id since, and its entry must survive.
+     */
+    void removeIdElement(String idVal, DomImpl.Dom e) {
+        if (_idToElement != null && idVal != null && e != null && _idToElement.get(idVal) == e) {
             _idToElement.remove(idVal);
         }
     }

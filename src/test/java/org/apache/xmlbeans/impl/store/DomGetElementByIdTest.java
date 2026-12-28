@@ -23,6 +23,9 @@ import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -103,6 +106,70 @@ public class DomGetElementByIdTest {
         beta.setAttribute("id", "a");
         assertSame(beta, d.getElementById("a"));
         assertSame(alpha, d.getElementById("q"));
+    }
+
+    @Test
+    void idTakenOverByAnotherElementStaysResolvable() throws XmlException {
+        Document d = parse();
+        Element alpha = first(d);
+        Element beta = (Element) alpha.getNextSibling();
+        // beta takes the id while alpha still holds it; alpha letting go of it afterwards
+        // must not drop beta's entry
+        beta.setAttribute("id", "a");
+        alpha.setAttribute("id", "q");
+        assertSame(beta, d.getElementById("a"));
+        assertSame(alpha, d.getElementById("q"));
+        assertNull(d.getElementById("b"));
+
+        d = parse();
+        alpha = first(d);
+        beta = (Element) alpha.getNextSibling();
+        beta.setAttribute("id", "a");
+        alpha.removeAttribute("id");
+        assertSame(beta, d.getElementById("a"));
+    }
+
+    @Test
+    void detachedIdAttributeCanBeChanged() throws XmlException {
+        Document d = parse();
+        Element alpha = first(d);
+        Attr id = alpha.removeAttributeNode(alpha.getAttributeNode("id"));
+        // the attribute has no owner element any more, so there is nothing to map
+        id.setValue("z");
+        assertEquals("z", id.getValue());
+        assertNull(d.getElementById("a"));
+        assertNull(d.getElementById("z"));
+    }
+
+    @Test
+    void concurrentLookupsAndEditsDoNotDisturbEachOther() throws Exception {
+        Document d = parse();
+        Element alpha = first(d);
+        Element beta = (Element) alpha.getNextSibling();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+
+        // the lookup reads attribute values, which goes through state shared by the whole
+        // document, so it has to take the same lock as the edits
+        Thread reader = new Thread(() -> {
+            try {
+                for (int i = 0; i < 20000; i++) {
+                    assertSame(alpha, d.getElementById("a"));
+                }
+            } catch (Throwable t) {
+                failure.set(t);
+            }
+        });
+        reader.start();
+        try {
+            for (int i = 0; i < 20000; i++) {
+                String value = "value" + i;
+                beta.setAttribute("other", value);
+                assertEquals(value, beta.getAttribute("other"));
+            }
+        } finally {
+            reader.join();
+        }
+        assertNull(failure.get());
     }
 
     @Test

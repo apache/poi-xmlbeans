@@ -831,8 +831,10 @@ public final class DomImpl {
     //////////////////////////////////////////////////////////////////////////////////////
     //////////////////////////////////////////////////////////////////////////////////////
 
-    @SuppressWarnings("unused")
     public static Element _document_getElementById(Dom d, String elementId) {
+        if (d instanceof DocumentXobj doc) {
+            return syncWrap(d, p -> doc.findElementById(elementId));
+        }
         throw new RuntimeException("Not implemented");
     }
 
@@ -2045,9 +2047,11 @@ public final class DomImpl {
                 }
                 if (isId) {
                     Document d = DomImpl.node_getOwnerDocument(n);
-                    if (d instanceof DocumentXobj dox) {
-                        dox.removeIdElement(oldValue);
-                        dox.addIdElement(nodeValue, (Dom) attr_getOwnerElement(n));
+                    // an attribute that is not on an element has no entry in the id map
+                    Dom owner = (Dom) attr_getOwnerElement(n);
+                    if (owner != null && d instanceof DocumentXobj dox) {
+                        dox.removeIdElement(oldValue, owner);
+                        dox.addIdElement(nodeValue, owner);
                     }
                 }
 
@@ -2718,7 +2722,7 @@ public final class DomImpl {
                     Node d = DomImpl.node_getOwnerDocument(aa);
                     String val = node_getNodeValue(aa);
                     if (d instanceof DocumentXobj xobj) {
-                        xobj.removeIdElement(val);
+                        xobj.removeIdElement(val, e);
                     }
                 }
                 removeNode(aa);
@@ -2765,7 +2769,7 @@ public final class DomImpl {
                     Node d = DomImpl.node_getOwnerDocument(aa);
                     String val = node_getNodeValue(aa);
                     if (d instanceof DocumentXobj xobj) {
-                        xobj.removeIdElement(val);
+                        xobj.removeIdElement(val, e);
                     }
                 }
                 removeNode(aa);
