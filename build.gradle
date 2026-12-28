@@ -267,6 +267,17 @@ java {
     withSourcesJar()
 }
 
+// the Java sources are UTF-8, whatever the default encoding of the machine running the build
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.docEncoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+}
+
 
 javadoc {
     failOnError = true
