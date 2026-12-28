@@ -629,7 +629,8 @@ public class Jsr173 {
                 throw new IndexOutOfBoundsException();
             }
 
-            if (targetStart + length > target.length) {
+            // written as a subtraction so that a large length cannot overflow the sum
+            if (length > target.length - targetStart) {
                 throw new IndexOutOfBoundsException();
             }
 
@@ -658,15 +659,15 @@ public class Jsr173 {
                 _srcFetched = true;
             }
 
-            if (sourceStart > _cchSrc) {
+            if (sourceStart < 0 || sourceStart > _cchSrc) {
                 throw new IndexOutOfBoundsException();
             }
 
-            if (sourceStart + length > _cchSrc) {
+            if (length > _cchSrc - sourceStart) {
                 length = _cchSrc - sourceStart;
             }
 
-            CharUtil.getChars(target, targetStart, _src, _offSrc, length);
+            CharUtil.getChars(target, targetStart, _src, _offSrc + sourceStart, length);
 
             return length;
         }
@@ -995,7 +996,9 @@ public class Jsr173 {
         public int getTextStart() {
             checkChanged();
 
-            return _off;
+            // getTextCharacters() returns a copy that holds only this text, so it starts at 0
+            // (_off is the offset into _src, which the caller never sees)
+            return 0;
         }
 
         public int getTextLength() {
@@ -1011,11 +1014,12 @@ public class Jsr173 {
                 throw new IndexOutOfBoundsException();
             }
 
-            if (sourceStart > _cch) {
+            if (sourceStart < 0 || sourceStart > _cch) {
                 throw new IndexOutOfBoundsException();
             }
 
-            if (sourceStart + length > _cch) {
+            // written as a subtraction so that a large length cannot overflow the sum
+            if (length > _cch - sourceStart) {
                 length = _cch - sourceStart;
             }
 
