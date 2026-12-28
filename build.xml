@@ -309,7 +309,7 @@
                 </filterchain>
             </copy>
 
-            <javac release="17"
+            <javac release="17" encoding="UTF-8"
                    destdir="@{rscDir}"
                    debug="${compile.debug}"
                    debuglevel="lines,vars,source"
@@ -374,7 +374,7 @@
 
         <mkdir dir="build/classes"/>
         <mkdir dir="build/generated-sources"/>
-        <javac release="17"
+        <javac release="17" encoding="UTF-8"
                destdir="build/classes"
                debug="${compile.debug}"
                debuglevel="lines,vars,source"
@@ -419,7 +419,7 @@
         <!-- delete old schema classes -->
         <delete dir="build/classes/org/apache/xmlbeans/impl/xb"/>
 
-        <javac release="17"
+        <javac release="17" encoding="UTF-8"
                destdir="build/classes"
                debug="${compile.debug}"
                debuglevel="lines,vars,source"
@@ -436,7 +436,7 @@
         </javac>
 
         <mkdir dir="build/classes-jpms"/>
-        <javac release="17"
+        <javac release="17" encoding="UTF-8"
                srcdir="${basedir}/src/main/jpms"
                destdir="build/classes-jpms"
                includeantruntime="false"
@@ -545,7 +545,7 @@
 
 
     <target name="test-compile" depends="process-test-resources" description="Compile test sources and resources">
-        <javac release="17"
+        <javac release="17" encoding="UTF-8"
                destdir="build/test-classes"
                debug="${compile.debug}"
                debuglevel="lines,vars,source"
@@ -565,7 +565,7 @@
         </javac>
 
         <mkdir dir="build/test-syscache/1/classes"/>
-        <javac release="17"
+        <javac release="17" encoding="UTF-8"
                destdir="build/test-syscache/1/classes"
                debug="${compile.debug}"
                debuglevel="lines,vars,source"
@@ -577,7 +577,7 @@
             <classpath location="build/test-syscache/1/generated-resources"/>
         </javac>
         <mkdir dir="build/test-syscache/2/classes"/>
-        <javac release="17"
+        <javac release="17" encoding="UTF-8"
                destdir="build/test-syscache/2/classes"
                debug="${compile.debug}"
                debuglevel="lines,vars,source"
@@ -630,6 +630,9 @@
         <javadoc sourcepathref="sources"
                  destdir="${javadocs.dir}"
                  windowtitle="XMLBeans ${version.base} Documentation"
+                 encoding="UTF-8"
+                 docencoding="UTF-8"
+                 charset="UTF-8"
                  source="17">
             <classpath>
                 <pathelement location="build/classes"/>
