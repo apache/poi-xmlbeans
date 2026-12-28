@@ -831,8 +831,10 @@ public final class DomImpl {
     //////////////////////////////////////////////////////////////////////////////////////
     //////////////////////////////////////////////////////////////////////////////////////
 
-    @SuppressWarnings("unused")
     public static Element _document_getElementById(Dom d, String elementId) {
+        if (d instanceof DocumentXobj doc) {
+            return syncWrap(d, p -> doc.findElementById(elementId));
+        }
         throw new RuntimeException("Not implemented");
     }
 
@@ -2024,6 +2026,11 @@ public final class DomImpl {
             case ATTR: {
                 // Try to set an exisiting text node to contain the new value
 
+                // Read the id this attribute currently holds before it is overwritten,
+                // otherwise the entry removed below is the one being added.
+                boolean isId = ((AttrXobj) n).isId();
+                String oldValue = isId ? node_getNodeValue(n) : null;
+
                 NodeList children = ((Node) n).getChildNodes();
 
                 while (children.getLength() > 1) {
@@ -2038,12 +2045,13 @@ public final class DomImpl {
                     assert children.getLength() == 1;
                     children.item(0).setNodeValue(nodeValue);
                 }
-                if (((AttrXobj) n).isId()) {
+                if (isId) {
                     Document d = DomImpl.node_getOwnerDocument(n);
-                    String val = node_getNodeValue(n);
-                    if (d instanceof DocumentXobj dox) {
-                        dox.removeIdElement(val);
-                        dox.addIdElement(nodeValue, (Dom) attr_getOwnerElement(n));
+                    // an attribute that is not on an element has no entry in the id map
+                    Dom owner = (Dom) attr_getOwnerElement(n);
+                    if (owner != null && d instanceof DocumentXobj dox) {
+                        dox.removeIdElement(oldValue, owner);
+                        dox.addIdElement(nodeValue, owner);
                     }
                 }
 
@@ -2714,7 +2722,7 @@ public final class DomImpl {
                     Node d = DomImpl.node_getOwnerDocument(aa);
                     String val = node_getNodeValue(aa);
                     if (d instanceof DocumentXobj xobj) {
-                        xobj.removeIdElement(val);
+                        xobj.removeIdElement(val, e);
                     }
                 }
                 removeNode(aa);
@@ -2761,7 +2769,7 @@ public final class DomImpl {
                     Node d = DomImpl.node_getOwnerDocument(aa);
                     String val = node_getNodeValue(aa);
                     if (d instanceof DocumentXobj xobj) {
-                        xobj.removeIdElement(val);
+                        xobj.removeIdElement(val, e);
                     }
                 }
                 removeNode(aa);

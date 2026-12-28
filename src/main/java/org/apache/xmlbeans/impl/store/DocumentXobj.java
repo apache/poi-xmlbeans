@@ -81,6 +81,14 @@ class DocumentXobj extends NodeXobj implements Document {
     }
 
     public Element getElementById(String elementId) {
+        return DomImpl._document_getElementById(this, elementId);
+    }
+
+    /**
+     * Looks the id up in the id map. Reading an attribute value uses the locale's scratch
+     * state, so this must be called with the locale lock held: use {@link #getElementById}.
+     */
+    Element findElementById(String elementId) {
         if (_idToElement == null) {
             return null;
         }
@@ -88,8 +96,13 @@ class DocumentXobj extends NodeXobj implements Document {
         if (o == null) {
             return null;
         }
-        if (!isInSameTree(o)) {
+        // The map is filled as the document is loaded and is not refreshed by every edit,
+        // so an entry can name an element that has since left the tree or whose id
+        // attribute now holds a different value. Drop the entry rather than hand back an
+        // element that does not carry elementId.
+        if (!isInSameTree(o) || !hasIdValue(o, elementId)) {
             _idToElement.remove(elementId);
+            return null;
         }
         return (Element) o;
     }
@@ -167,6 +180,15 @@ class DocumentXobj extends NodeXobj implements Document {
         throw new RuntimeException("DOM Level 3 Not implemented");
     }
 
+    private static boolean hasIdValue(Xobj e, String elementId) {
+        for (Xobj a = e.firstAttr(); a != null; a = a.nextAttr()) {
+            if (a instanceof AttrXobj attr && attr.isId() && elementId.equals(a.getValueAsString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     protected void addIdElement(String idVal, DomImpl.Dom e) {
         if (_idToElement == null) {
             _idToElement = new java.util.Hashtable<>();
@@ -174,8 +196,12 @@ class DocumentXobj extends NodeXobj implements Document {
         _idToElement.put(idVal, e);
     }
 
-    void removeIdElement(String idVal) {
-        if (_idToElement != null) {
+    /**
+     * Removes the entry for idVal, but only if it names e: another element may have been
+     * given the same id since, and its entry must survive.
+     */
+    void removeIdElement(String idVal, DomImpl.Dom e) {
+        if (_idToElement != null && idVal != null && e != null && _idToElement.get(idVal) == e) {
             _idToElement.remove(idVal);
         }
     }
