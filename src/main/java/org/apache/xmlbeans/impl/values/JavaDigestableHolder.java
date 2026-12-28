@@ -17,7 +17,6 @@ package org.apache.xmlbeans.impl.values;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Objects;
 import java.util.stream.Stream;
 
 abstract class JavaDigestableHolder extends XmlObjectBase {
@@ -26,21 +25,37 @@ abstract class JavaDigestableHolder extends XmlObjectBase {
     //because computing hashcode is expensive we'll cache it
     protected boolean _hashcached = false;
     protected int hashcode = 0;
-    protected static final MessageDigest digest;
+    private static final String DIGEST_ALGORITHM;
 
     static {
-        digest = Stream.of("MD5", "SHA-1")
-            .map(algorithm -> {
-                try {
-                    return MessageDigest.getInstance(algorithm);
-                }
-                catch (NoSuchAlgorithmException ex) {
-                    return null;
-                }
-            })
-            .filter(Objects::nonNull)
+        DIGEST_ALGORITHM = Stream.of("MD5", "SHA-1")
+            .filter(JavaDigestableHolder::isAvailable)
             .findFirst()
             .orElseThrow(() -> new IllegalStateException("Cannot find any suitable hash algorithm"));
+    }
+
+    private static boolean isAvailable(String algorithm) {
+        try {
+            MessageDigest.getInstance(algorithm);
+            return true;
+        }
+        catch (NoSuchAlgorithmException ex) {
+            return false;
+        }
+    }
+
+    /**
+     * A MessageDigest buffers the bytes it is fed, so it cannot be shared: holders in
+     * different documents hash at the same time because each document has its own lock.
+     */
+    private static MessageDigest newDigest() {
+        try {
+            return MessageDigest.getInstance(DIGEST_ALGORITHM);
+        }
+        catch (NoSuchAlgorithmException ex) {
+            // the algorithm was resolved above
+            throw new IllegalStateException(ex);
+        }
     }
 
     protected int value_hash_code() {
@@ -54,7 +69,7 @@ abstract class JavaDigestableHolder extends XmlObjectBase {
             return hashcode = 0;
         }
 
-        byte[] res = digest.digest(_value);
+        byte[] res = newDigest().digest(_value);
         return hashcode = (res[0] << 24) | (res[1] << 16) | (res[2] << 8) | res[3];
     }
 }
