@@ -262,6 +262,61 @@ public class CharactersTest {
     }
 
     @Test
+    void testGetTextStartOnTextCursor() throws Exception {
+        try (XmlCursor cur = cur()) {
+            while (cur.currentTokenType() != XmlCursor.TokenType.TEXT) {
+                cur.toNextToken();
+            }
+            // start part of the way into the text, so the reader's text is not at the
+            // beginning of the store's character buffer
+            assertEquals(5, cur.toNextChar(5));
+
+            XMLStreamReader m_stream = cur.newXMLStreamReader();
+            assertEquals(XMLStreamConstants.CHARACTERS, m_stream.getEventType());
+
+            assertEquals(0, m_stream.getTextStart());
+            assertEquals(4, m_stream.getTextLength());
+            assertEquals("text",
+                new String(m_stream.getTextCharacters(), m_stream.getTextStart(), m_stream.getTextLength()));
+
+            m_stream.close();
+        }
+    }
+
+    @Test
+    void testGetTextCharactersOverflowingTargetSum() throws Exception {
+        try (XmlCursor cur = cur()) {
+            XMLStreamReader m_stream = cur.newXMLStreamReader();
+            assertEquals(XMLStreamConstants.COMMENT, m_stream.next());
+            // targetStart + length overflows to a negative int, which must not pass the bounds check
+            char[] buff = new char[20];
+            assertThrows(IndexOutOfBoundsException.class,
+                () -> m_stream.getTextCharacters(0, buff, 3, Integer.MAX_VALUE));
+            m_stream.close();
+        }
+    }
+
+    @Test
+    void testGetTextCharactersOverflowingSourceSumOnTextCursor() throws Exception {
+        try (XmlCursor cur = cur()) {
+            while (cur.currentTokenType() != XmlCursor.TokenType.TEXT) {
+                cur.toNextToken();
+            }
+
+            XMLStreamReader m_stream = cur.newXMLStreamReader();
+            assertEquals(XMLStreamConstants.CHARACTERS, m_stream.getEventType());
+
+            // sourceStart + length overflows to a negative int; the length must still be
+            // clamped to what is left of the text
+            char[] buff = new char[4];
+            assertEquals(4, m_stream.getTextCharacters(5, buff, 0, Integer.MAX_VALUE));
+            assertEquals("text", new String(buff));
+
+            m_stream.close();
+        }
+    }
+
+    @Test
     void testGetText() throws Exception {
         try (XmlCursor cur = cur()) {
             XMLStreamReader m_stream = cur.newXMLStreamReader();
