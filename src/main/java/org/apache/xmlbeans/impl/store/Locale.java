@@ -2770,20 +2770,24 @@ public final class Locale
 
     private static final class DefaultQNameFactory
         implements QNameFactory {
-        private final QNameCache _cache = XmlBeans.getQNameCache();
+        // A QNameCache is not thread safe and belongs to one thread, so it is looked up on
+        // every call: a document may be used by a thread other than the one that created it.
+        private static QNameCache cache() {
+            return XmlBeans.getQNameCache();
+        }
 
         public QName getQName(String uri, String local) {
-            return _cache.getName(uri, local, "");
+            return cache().getName(uri, local, "");
         }
 
         public QName getQName(String uri, String local, String prefix) {
-            return _cache.getName(uri, local, prefix);
+            return cache().getName(uri, local, prefix);
         }
 
         public QName getQName(char[] uriSrc, int uriPos, int uriCch,
                               char[] localSrc, int localPos, int localCch) {
             return
-                _cache.getName(new String(uriSrc, uriPos, uriCch),
+                cache().getName(new String(uriSrc, uriPos, uriCch),
                     new String(localSrc, localPos, localCch),
                     "");
         }
@@ -2792,7 +2796,7 @@ public final class Locale
                               char[] localSrc, int localPos, int localCch,
                               char[] prefixSrc, int prefixPos, int prefixCch) {
             return
-                _cache.getName(new String(uriSrc, uriPos, uriCch),
+                cache().getName(new String(uriSrc, uriPos, uriCch),
                     new String(localSrc, localPos, localCch),
                     new String(prefixSrc, prefixPos, prefixCch));
         }
