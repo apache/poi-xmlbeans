@@ -104,29 +104,10 @@ public class SchemaCodeGenerator {
             e.printStackTrace();
         }
 
-        File tmpFile = Files.createTempFile(IOUtil.getTempDir(), "xbean", ".tmp").toFile();
-
-        String path = tmpFile.getAbsolutePath();
-        if (!path.endsWith(".tmp")) {
-            throw new IOException("Error: createTempFile did not create a file ending with .tmp");
-        }
-        path = path.substring(0, path.length() - 4);
-        File tmpSrcDir = null;
-
-        for (int count = 0; count < 100; count++) {
-            String name = path + ".d" + (count == 0 ? "" : Integer.toString(count++));
-
-            tmpSrcDir = new File(name);
-
-            if (!tmpSrcDir.exists()) {
-                boolean created = tmpSrcDir.mkdirs();
-                assert created : "Could not create " + tmpSrcDir.getAbsolutePath();
-                break;
-            }
-        }
-        tmpFile.deleteOnExit();
-
-        return tmpSrcDir;
+        // the generated sources and the classes compiled from them live here, so create the
+        // directory in one step: it is created only if the name is still free, and on a posix
+        // filesystem it is readable and writable by its owner alone
+        return Files.createTempDirectory(IOUtil.getTempDir(), "xbean").toFile();
     }
 
     protected static void tryHardToDelete(File dir) {
