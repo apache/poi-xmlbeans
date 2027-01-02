@@ -565,6 +565,10 @@ abstract class Xobj implements TypeStore {
 
             QName oldName = _name;
 
+            if (_parent != null && isElem()) {
+                _locale.nthCachesChanging(_parent);
+            }
+
             _name = newName;
             if (this instanceof NamedNodeXobj) {
                 setBit(CAN_HAVE_PREFIX_URI);
@@ -718,6 +722,8 @@ abstract class Xobj implements TypeStore {
 
     final void removeXobj() {
         if (_parent != null) {
+            _locale.nthCachesRemoving(this);
+
             if (_parent._firstChild == this) {
                 _parent._firstChild = _nextSibling;
             }
@@ -749,6 +755,8 @@ abstract class Xobj implements TypeStore {
         assert s._nextSibling == null;
 
         ensureParent();
+
+        _locale.nthCachesInserting(s, this);
 
         s._parent = _parent;
         s._prevSibling = _prevSibling;
@@ -791,6 +799,8 @@ abstract class Xobj implements TypeStore {
         assert first._parent == this;
         assert last._parent == this;
 
+        _locale.nthCachesChanging(this);
+
         if (_firstChild == first) {
             _firstChild = last._nextSibling;
         }
@@ -823,6 +833,8 @@ abstract class Xobj implements TypeStore {
         assert first._parent == null && last._parent == null;
         assert first._prevSibling == null;
         assert last._nextSibling == null;
+
+        _locale.nthCachesChanging(_parent);
 
         first._prevSibling = _prevSibling;
         last._nextSibling = this;
@@ -2114,15 +2126,8 @@ abstract class Xobj implements TypeStore {
             throw new IllegalStateException();
         }
 
-        Xobj x;
-
-        for (x = _firstChild; x != null; x = x._nextSibling) {
-            if (x.isElem() && x._name.equals(name) && --i < 0) {
-                break;
-            }
-        }
-
-        removeElement(x);
+        // without a name the lookup would take any element
+        removeElement(name == null ? null : _locale.findNthChildElem(this, name, null, i));
     }
 
     public void remove_element(QNameSet names, int i) {
@@ -2134,15 +2139,7 @@ abstract class Xobj implements TypeStore {
             throw new IllegalStateException();
         }
 
-        Xobj x;
-
-        for (x = _firstChild; x != null; x = x._nextSibling) {
-            if (x.isElem() && names.contains(x._name) && --i < 0) {
-                break;
-            }
-        }
-
-        removeElement(x);
+        removeElement(names == null ? null : _locale.findNthChildElem(this, null, names, i));
     }
 
     public TypeStoreUser find_attribute_user(QName name) {

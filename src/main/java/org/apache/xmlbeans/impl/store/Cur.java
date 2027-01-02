@@ -1922,6 +1922,10 @@ public final class Cur {
 
         x._locale.embedCurs();
 
+        if (to != null && to._locale != x._locale) {
+            x._locale.clearNthCaches();
+        }
+
         for (Xobj y = x; y != null; y = y.walk(x, true)) {
             while (y._embedded != null) {
                 y._embedded.moveTo(x.getNormal(x.posAfter()));
@@ -1931,6 +1935,9 @@ public final class Cur {
 
             if (to != null) {
                 y._locale = to._locale;
+            } else {
+                // do not keep what is thrown away alive
+                y._locale.nthCachesChanging(y);
             }
         }
 
@@ -2093,6 +2100,10 @@ public final class Cur {
 
         x._locale.embedCurs();
 
+        if (to != null && to._locale != x._locale) {
+            x._locale.clearNthCaches();
+        }
+
         Xobj firstToMove = x.walk(x, true);
         boolean sawBookmark = false;
 
@@ -2116,6 +2127,9 @@ public final class Cur {
 
             if (to != null) {
                 y._locale = to._locale;
+            } else {
+                // do not keep what is thrown away alive
+                y._locale.nthCachesChanging(y);
             }
 
             sawBookmark = sawBookmark || y._bookmarks != null;
